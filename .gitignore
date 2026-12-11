@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+_site/
+.DS_Store
+.env
+.env.*
+!.env.example
+*.epub
+*.log
+.tools-*.tmp

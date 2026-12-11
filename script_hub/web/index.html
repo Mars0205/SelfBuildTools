@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>脚本工具箱 · 让日常工作轻一点</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#tools-region">跳转到工具列表</a>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="脚本工具箱首页"><span class="brand-mark" aria-hidden="true">&gt;_</span><span>脚本工具箱<small>YOUR EVERYDAY TOOLKIT</small></span></a>
+      <span class="local-badge"><span aria-hidden="true"></span><span id="mode-label">本地工作空间</span></span>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="page-title">
+        <div><p class="eyebrow">少一点重复，多一点专注</p><h1 id="page-title">好用的工具，<br>都在<span>这里。</span></h1><p class="intro">文件转换、文档模板与创作脚本。<br class="mobile-break">把日常的小事，交给顺手的工具。</p></div>
+        <div class="hero-note"><span class="note-symbol" aria-hidden="true">{ }</span><strong>你的效率小站</strong><p>打开工具，或复制命令。<br>保持简单，专注创造。</p></div>
+      </section>
+      <section class="toolbox" aria-labelledby="toolbox-title">
+        <div class="section-heading"><div><p class="eyebrow">TOOL COLLECTION</p><h2 id="toolbox-title">工具一览 <span id="total-count" class="count">0</span></h2></div><div class="heading-actions"><button id="refresh-button" class="button button-quiet" type="button">刷新列表</button><button id="add-button" class="button button-primary" type="button"><span aria-hidden="true">＋</span> 添加工具</button></div></div>
+        <div class="filter-bar"><label class="search-wrap" for="search-input"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="搜索工具名称、描述或标签…" autocomplete="off"><span class="sr-only">搜索工具名称、描述或标签</span></label><label class="category-wrap" for="category-filter"><span class="sr-only">按分类筛选</span><select id="category-filter"><option value="">全部分类</option></select></label><button id="favorites-button" class="button favorites-toggle" type="button" aria-pressed="false">☆ 只看收藏</button></div>
+        <div class="results-meta"><span id="result-count">正在准备工具…</span><span id="workspace" class="workspace" title="当前工作空间"></span></div>
+        <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true"></p>
+        <div id="error-panel" class="error-panel" hidden><p id="error-message"></p><button id="retry-button" class="button" type="button">重新加载</button></div>
+        <div id="tools-region" tabindex="-1" aria-label="工具列表" aria-busy="true"><div id="tool-grid" class="tool-grid"></div><div id="empty-state" class="empty-state" hidden><span aria-hidden="true">⌕</span><h3>没有找到匹配的工具</h3><p>试试其他关键词、分类，或取消只看收藏。</p><button id="clear-filters" class="button" type="button">清除筛选</button></div></div>
+      </section>
+    </main>
+    <footer><span>脚本工具箱 <span aria-hidden="true">/</span> 为日常效率而生</span><span>命令仅供复制，请在终端运行</span></footer>
+  </div>
+  <dialog id="command-dialog" aria-labelledby="command-title" aria-describedby="command-warning"><div class="dialog-heading"><div><p class="eyebrow">COMMAND TOOL</p><h2 id="command-title">命令详情</h2></div><button id="command-close" class="icon-button" type="button" aria-label="关闭命令详情">×</button></div><p id="command-warning" class="notice">仅复制命令，请在终端运行。此网页不会执行脚本。</p><pre id="command-content" tabindex="0"></pre><div id="command-notes-wrap"><h3>使用说明</h3><p id="command-notes" class="notes"></p></div><p id="copy-status" class="status" role="status" aria-live="polite"></p><div class="dialog-actions"><button id="copy-command" class="button button-primary" type="button">复制命令</button></div></dialog>
+  <dialog id="add-dialog" aria-labelledby="add-title"><form id="add-form"><div class="dialog-heading"><div><p class="eyebrow">MAKE IT YOURS</p><h2 id="add-title">添加一个工具</h2></div><button id="add-close" class="icon-button" type="button" aria-label="关闭添加工具">×</button></div><p id="storage-description" class="dialog-description">收藏常用网页，或保存下一次会用到的命令。本地 API 模式会写入本机工具配置。</p><div class="form-grid"><label class="full">工具名称 <span class="required">*</span><input id="tool-name" name="name" required maxlength="80" autocomplete="off"></label><label class="full">工具描述<textarea name="description" rows="2" maxlength="500"></textarea></label><label>分类<input name="category" placeholder="例如：文档工具" maxlength="30"></label><label>标签<input name="tags" placeholder="逗号分隔，最多 8 个，每个 24 字" maxlength="300"></label><label class="full">工具类型<select id="tool-kind" name="kind"><option value="link">网页链接</option><option value="command">终端命令（仅复制）</option></select></label><label id="url-field" class="full">工具地址 <span class="required">*</span><input id="tool-url" name="url" required placeholder="https://example.com 或 /工具路径" maxlength="2048"><small>仅支持 HTTP(S) 或单个 / 开头的同站路径，不允许空白和用户密码。</small></label><label id="command-field" class="full" hidden>终端命令 <span class="required">*</span><textarea id="tool-command" name="command" rows="4" maxlength="4000" disabled></textarea><small>仅保存和复制，不会在网页中执行。</small></label><label class="full">使用说明<textarea name="notes" rows="2" maxlength="4000"></textarea></label></div><p id="form-status" class="status" role="status" aria-live="polite" aria-atomic="true"></p><div class="dialog-actions"><button id="add-cancel" class="button" type="button">取消</button><button id="save-button" class="button button-primary" type="submit">保存工具</button></div></form></dialog>
+</body>
+</html>

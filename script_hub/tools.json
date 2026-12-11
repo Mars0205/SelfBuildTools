@@ -1,0 +1,18 @@
+{
+  "tools": [
+    {
+      "id": "txt2epub",
+      "name": "TXT 转 EPUB",
+      "description": "将纯文本制作成电子书，自动分章、生成目录，支持上传封面。",
+      "category": "文档工具",
+      "kind": "builtin",
+      "notes": "直接在网页上传文件并下载 EPUB，无需另开转换服务。",
+      "tags": [
+        "TXT",
+        "EPUB",
+        "封面"
+      ],
+      "url": "/tools/txt2epub/"
+    }
+  ]
+}
