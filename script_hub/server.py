@@ -160,8 +160,8 @@ class Handler(ConverterHandler):
     def send_header(self, keyword, value):
         # Only the album editor needs remote search and store artwork.
         if keyword == 'Content-Security-Policy' and urlsplit(self.path).path.startswith(ARCHIVE_URL):
-            value = value.replace("connect-src 'self'", "connect-src 'self' https://itunes.apple.com")
-            value = value.replace("img-src 'self'", "img-src 'self' https://*.mzstatic.com https://toolbox.marketingtools.apple.com")
+            value = value.replace("connect-src 'self'", "connect-src 'self' https://itunes.apple.com https://musicbrainz.org https://archive.org")
+            value = value.replace("img-src 'self'", "img-src 'self' https://*.mzstatic.com https://toolbox.marketingtools.apple.com https://coverartarchive.org https://archive.org https://*.archive.org")
         super().send_header(keyword, value)
 
     def json(self, status, payload):
