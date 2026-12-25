@@ -157,6 +157,13 @@ class Registry:
 class Handler(ConverterHandler):
     server_version = "ScriptHub/1.0"
 
+    def send_header(self, keyword, value):
+        # Only the album editor needs remote search and store artwork.
+        if keyword == 'Content-Security-Policy' and urlsplit(self.path).path.startswith(ARCHIVE_URL):
+            value = value.replace("connect-src 'self'", "connect-src 'self' https://itunes.apple.com")
+            value = value.replace("img-src 'self'", "img-src 'self' https://*.mzstatic.com https://toolbox.marketingtools.apple.com")
+        super().send_header(keyword, value)
+
     def json(self, status, payload):
         self.respond(status, json.dumps(payload, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
