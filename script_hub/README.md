@@ -16,6 +16,8 @@ python3 script_hub/server.py
 ## 已接入的工具
 
 - **TXT 转 EPUB**：站内直接上传 TXT、上传封面、转换并下载电子书，地址 `/tools/txt2epub/`。支持返回工具箱。
+- **Listening Archive · 年度专辑**：地址 `/tools/listening-archive/`。首次使用或修改后从仓库根目录运行 `(cd listening-archive && npm ci && npm run build)`，入口服务直接读取构建结果，无需另开服务。详见[画廊说明](../listening-archive/README.md)。
+
 默认列表以 [工具配置](tools.json) 为准。其他脚本可通过“添加工具”登记网页或命令入口；仅登记命令不会自动执行脚本。
 
 ## GitHub Pages 静态模式

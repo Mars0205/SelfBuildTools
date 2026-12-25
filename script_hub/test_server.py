@@ -10,6 +10,7 @@ import unittest
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 from server import Handler, MAX_JSON_BYTES, Registry, ThreadingHTTPServer, validate_tool, validate_url
 
@@ -169,6 +170,25 @@ class PortalTests(unittest.TestCase):
         self.assertIn(b'fetch("api/convert"', body)
         _, _, body = self.request("HEAD", "/tools/txt2epub/")
         self.assertEqual(body, b"")
+
+    def test_archive_mounted_routes(self):
+        base = '/tools/listening-archive/'
+        self.assertIn(base, [tool.get('url') for tool in Registry(ROOT / 'tools.json').load()])
+        with tempfile.TemporaryDirectory() as tmp, patch('server.WORKSPACE', Path(tmp)):
+            self.assertEqual(self.request('GET', base[:-1])[1]['Location'], base)
+            self.assertEqual(self.request('GET', base)[0], 503)
+            dist = Path(tmp) / 'listening-archive/dist'
+            (dist / 'assets').mkdir(parents=True)
+            (dist / 'index.html').write_text('archive')
+            (dist / 'assets/main.js').write_text('void 0')
+            (dist / '.private.json').write_text('{}')
+            (dist / 'secret.py').write_text('')
+            (dist / 'outside').symlink_to(dist.parent, target_is_directory=True)
+            (dist.parent / 'package.json').write_text('{}')
+            self.assertEqual(self.request('GET', base)[2], b'archive')
+            self.assertEqual(self.request('HEAD', base + 'assets/main.js')[1]['Content-Type'], 'text/javascript; charset=utf-8')
+            for path in ['secret.py', '.private.json', 'outside/package.json', '%2e%2e/package.json']:
+                self.assertEqual(self.request('GET', base + path)[0], 404)
 
     def test_epub_conversion_through_portal(self):
         payload = {"filename": "book.txt", "content": base64.b64encode("第一章 开始\n正文".encode()).decode()}

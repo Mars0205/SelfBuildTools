@@ -1,5 +1,6 @@
 import json
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -8,6 +9,7 @@ from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
 from build_site import build, normalize_base
+from script_hub.archive_assets import PUBLIC_TYPES
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT if (ROOT / "script_hub").is_dir() else ROOT.parent
@@ -27,6 +29,25 @@ class Resources(HTMLParser):
 
 
 class StaticBuildTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Keep the packager testable before the first Vite build. CI and normal
+        # post-build runs check the actual hashed bundle instead of the fixture.
+        cls.source = SOURCE
+        if not (SOURCE / 'listening-archive/dist/index.html').is_file():
+            fixture = tempfile.TemporaryDirectory()
+            cls.addClassCleanup(fixture.cleanup)
+            cls.source = Path(fixture.name)
+            for name in ('script_hub/web', 'txt2epub/web'):
+                shutil.copytree(SOURCE / name, cls.source / name)
+            shutil.copyfile(SOURCE / 'script_hub/tools.json', cls.source / 'script_hub/tools.json')
+            dist = cls.source / 'listening-archive/dist'
+            (dist / 'assets').mkdir(parents=True)
+            (dist / 'index.html').write_text('<script src="./assets/main.js"></script>')
+            (dist / 'assets/main.js').write_text('void 0')
+            (dist / 'secret.py').write_text('')
+            (dist / '.private.json').write_text('{}')
+
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.output = Path(self.folder.name) / "site"
@@ -35,7 +56,7 @@ class StaticBuildTests(unittest.TestCase):
         self.folder.cleanup()
 
     def test_builds_portal_converter_and_worker_with_config_before_app(self):
-        build(SOURCE, self.output, "/SelfBuildTools/")
+        build(self.source, self.output, "/SelfBuildTools/")
         for relative in ["index.html", "tools/txt2epub/index.html"]:
             page = (self.output / relative).read_text(encoding="utf-8")
             self.assertIn('data-mode="static"', page)
@@ -45,8 +66,8 @@ class StaticBuildTests(unittest.TestCase):
         self.assertTrue((self.output / ".nojekyll").is_file())
 
     def test_all_html_assets_resolve_under_repository_subpath(self):
-        build(SOURCE, self.output, "/SelfBuildTools/")
-        for relative in ["index.html", "tools/txt2epub/index.html"]:
+        build(self.source, self.output, "/SelfBuildTools/")
+        for relative in ["index.html", "tools/txt2epub/index.html", "tools/listening-archive/index.html"]:
             parser = Resources()
             parser.feed((self.output / relative).read_text(encoding="utf-8"))
             base = "https://mars0205.github.io/SelfBuildTools/" + relative
@@ -57,7 +78,7 @@ class StaticBuildTests(unittest.TestCase):
                 self.assertTrue((self.output / url.path[len("/SelfBuildTools/"):]).is_file(), reference)
 
     def test_configuration_is_static_valid_js_and_preserves_registry(self):
-        build(SOURCE, self.output, "/SelfBuildTools/")
+        build(self.source, self.output, "/SelfBuildTools/")
         self.assertEqual(json.loads((self.output / "tools.json").read_text()), json.loads((SOURCE / "script_hub/tools.json").read_text()))
         for relative in ["site-config.js", "tools/txt2epub/site-config.js"]:
             path = self.output / relative
@@ -66,14 +87,20 @@ class StaticBuildTests(unittest.TestCase):
             subprocess.run(["node", "--check", str(path)], check=True, capture_output=True)
 
     def test_root_site_base_supported(self):
-        build(SOURCE, self.output, "/")
+        build(self.source, self.output, "/")
         self.assertIn('"basePath": "/"', (self.output / "site-config.js").read_text())
 
     def test_build_includes_only_public_asset_allowlist(self):
-        build(SOURCE, self.output, "/SelfBuildTools/")
+        build(self.source, self.output, "/SelfBuildTools/")
         names = {path.relative_to(self.output).as_posix() for path in self.output.rglob("*") if path.is_file()}
         expected = {"index.html", "app.js", "style.css", "site-config.js", "tools.json", ".nojekyll"}
         expected |= {"tools/txt2epub/" + name for name in ["index.html", "app.js", "style.css", "site-config.js", "epub-browser.js", "epub-worker.js"]}
+        archive = self.source / 'listening-archive/dist'
+        for path in archive.rglob('*'):
+            relative = path.relative_to(archive)
+            if (path.is_file() and not path.is_symlink() and not any(part.startswith('.') for part in relative.parts)
+                    and path.suffix.lower() in PUBLIC_TYPES):
+                expected.add('tools/listening-archive/' + relative.as_posix())
         self.assertEqual(names, expected)
 
     def test_refuses_to_overwrite_existing_output(self):

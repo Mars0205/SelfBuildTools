@@ -1,9 +1,10 @@
 # SelfBuildTools
 
-个人脚本工具箱：统一入口网站、TXT 转 EPUB 工具包与 GitHub Pages 静态版本。
+个人工具箱：统一入口、TXT 转 EPUB 工具包与 Listening Archive 年度音乐画廊。
 
 - **网站**：https://mars0205.github.io/SelfBuildTools/
 - **仓库**：https://github.com/Mars0205/SelfBuildTools
+- **年度专辑画廊**：[Listening Archive](https://mars0205.github.io/SelfBuildTools/tools/listening-archive/) · [配置、海报与独立部署](listening-archive/README.md)
 
 ## 使用方式
 
@@ -20,6 +21,8 @@ Pages 是静态站点，不运行 Python。EPUB 使用无依赖 JavaScript 引�
 ```bash
 git clone https://github.com/Mars0205/SelfBuildTools.git ~/selfbuild_tools
 cd ~/selfbuild_tools
+# 画廊首次使用或更新后执行（推荐 Node 24，只使用 EPUB 时可跳过）
+(cd listening-archive && npm ci && npm run build)
 python3 script_hub/server.py
 ```
 
@@ -36,6 +39,7 @@ python3 txt2epub/txt_to_epub.py "小说.txt" --title "我的小说" --author "�
 ## 静态构建与预览
 
 ```bash
+(cd listening-archive && npm ci && npm run build)
 python3 build_site.py --base-path /SelfBuildTools/
 # 使用可匹配项目子路径的目录布局：
 mkdir -p /tmp/selfbuild-preview
@@ -47,7 +51,7 @@ python3 -m http.server 8081 --bind 127.0.0.1 --directory /tmp/selfbuild-preview
 
 ## 自动部署
 
-[Pages 工作流](.github/workflows/pages.yml) 在 main 推送后运行测试，构建静态资源，再发布 GitHub Pages。仓库设置 Settings → Pages → Build and deployment 须选择 **GitHub Actions**。不需要在仓库里保存访问令牌。
+[Pages 工作流](.github/workflows/pages.yml) 在 main 推送后构建画廊，运行测试，打包静态资源，再发布 GitHub Pages。更新榜单时请按[画廊说明](listening-archive/README.md)在本地更新并提交元数据与封面。仓库设置 Settings → Pages → Build and deployment 须选择 **GitHub Actions**。不需要在仓库里保存访问令牌。
 
 ## 测试
 
@@ -66,6 +70,7 @@ node --test txt2epub/test_web.js txt2epub/test_browser_engine.js script_hub/test
 
 - [入口网站](script_hub/README.md)：本地 API 与静态前端。
 - [EPUB 工具包](txt2epub/README.md)：Python CLI/服务和浏览器转换引擎。
+- [Listening Archive](listening-archive/README.md)：可独立构建，也可在综合页 `/tools/listening-archive/` 浏览。
 - [构建脚本](build_site.py)：只复制白名单静态资源，不发布 Python、测试、Git 元数据或本机凭据。
 - `.gitignore` 排除虚拟环境、缓存、生成的 EPUB、环境变量文件与构建目录。
 

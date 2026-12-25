@@ -12,13 +12,15 @@ import threading
 import uuid
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parent
 WORKSPACE = ROOT.parent
 sys.path.insert(0, str(WORKSPACE))
+from script_hub.archive_assets import ARCHIVE, ARCHIVE_URL, public_asset
 from txt2epub.server import Handler as ConverterHandler
 
+BUILTINS = {'txt2epub': '/tools/txt2epub/', ARCHIVE: ARCHIVE_URL}
 MAX_REGISTRY_BYTES = 1024 * 1024
 MAX_JSON_BYTES = 64 * 1024
 ASSETS = {
@@ -84,7 +86,7 @@ def validate_tool(payload, *, adding=False):
         tool["command"] = text(payload.get("command"), "命令", 4000, required=True, multiline=True)
     else:
         tool["url"] = validate_url(payload.get("url"))
-    if kind == "builtin" and (tool["id"] != "txt2epub" or tool["url"] != "/tools/txt2epub/"):
+    if kind == "builtin" and BUILTINS.get(tool["id"]) != tool["url"]:
         raise ValueError("未知内置工具；新增内置工具需先实现后端适配器。")
     return tool
 
@@ -193,8 +195,22 @@ class Handler(ConverterHandler):
             except (OSError, ValueError, RecursionError):
                 self.error(500, "读取工具配置失败，请检查 tools.json 的格式与权限。")
             return
-        if route == "/tools/txt2epub":
-            self.respond(302, b"", "text/plain", {"Location": "/tools/txt2epub/"})
+        if route + '/' in BUILTINS.values():
+            self.respond(302, b"", "text/plain", {"Location": route + '/'})
+            return
+        if route.startswith(ARCHIVE_URL):
+            name = unquote(route[len(ARCHIVE_URL):]) or 'index.html'
+            asset = public_asset(WORKSPACE / ARCHIVE / 'dist', name)
+            if asset is None:
+                if name == 'index.html':
+                    self.respond(503, b'Build Listening Archive first: cd listening-archive && npm ci && npm run build', 'text/plain')
+                else:
+                    self.error(404, '画廊资源不存在。')
+                return
+            try:
+                self.respond(200, asset[0].read_bytes(), asset[1])
+            except OSError:
+                self.error(500, '读取画廊资源失败。')
             return
         if route.startswith("/tools/txt2epub/"):
             self.converter(ConverterHandler.do_GET)

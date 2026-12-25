@@ -20,7 +20,10 @@ jobs:
           python-version: "3.12"
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
+      - name: Build Listening Archive
+        working-directory: listening-archive
+        run: npm ci && npm test && npm run build
       - name: Run tests
         run: |
           python3 -m unittest discover -s txt2epub -v

@@ -215,7 +215,8 @@
     function toolCard(tool) {
       const card = el('article', 'tool-card kind-' + tool.kind);
       const top = el('div', 'card-top');
-      const icon = el('span', 'tool-icon', tool.kind === 'command' ? '>_' : tool.kind === 'builtin' ? 'EP' : '↗');
+      const initials = tool.id === 'listening-archive' ? 'LA' : 'EP';
+      const icon = el('span', 'tool-icon', tool.kind === 'command' ? '>_' : tool.kind === 'builtin' ? initials : '↗');
       icon.setAttribute('aria-hidden', 'true');
       const favorite = button(state.favorites.has(tool.id) ? '★' : '☆', 'icon-button favorite-button', () => {
         if (state.favorites.has(tool.id)) state.favorites.delete(tool.id);

@@ -13,6 +13,16 @@
         "封面"
       ],
       "url": "/tools/txt2epub/"
+    },
+    {
+      "id": "listening-archive",
+      "name": "Listening Archive · 年度专辑",
+      "description": "转动封面拨轮，翻阅年度十佳专辑与私人听感，导出单张或年度榜单海报。",
+      "category": "音乐收藏",
+      "kind": "builtin",
+      "notes": "使用方向键、滚轮或左右滑动切换专辑。",
+      "tags": ["音乐", "TOP 10", "海报"],
+      "url": "/tools/listening-archive/"
     }
   ]
 }

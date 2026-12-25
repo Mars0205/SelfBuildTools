@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Build a no-dependency static site for GitHub Pages; never include Python or credentials."""
+"""Assemble the hub, EPUB converter and prebuilt Listening Archive for Pages."""
 from __future__ import annotations
 import argparse
 import json
 import re
 import shutil
 from pathlib import Path
+
+from script_hub.archive_assets import ARCHIVE, public_asset
 
 ROOT = Path(__file__).resolve().parent
 
@@ -34,12 +36,20 @@ def build(source, output, base_path):
     required = [(hub / name, output / name) for name in ("app.js", "style.css")]
     target_converter = output / "tools" / "txt2epub"
     required += [(converter / name, target_converter / name) for name in ("app.js", "style.css", "epub-browser.js", "epub-worker.js")]
+    dist = source / ARCHIVE / 'dist'
+    if public_asset(dist, 'index.html') is None:
+        raise ValueError('Build Listening Archive first: cd listening-archive && npm ci && npm run build')
+    for file in dist.rglob('*'):
+        relative = file.relative_to(dist)
+        if public_asset(dist, relative.as_posix()):
+            required.append((file, output / 'tools' / ARCHIVE / relative))
     for origin, _ in required:
         if not origin.is_file() or origin.is_symlink():
             raise ValueError(f"Missing or symlinked required asset: {origin.name}")
     output.mkdir(parents=True, exist_ok=True)
     target_converter.mkdir(parents=True, exist_ok=True)
     for origin, target in required:
+        target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(origin, target)
     config = "window.SELFBUILD_SITE = " + json.dumps({"mode": "static", "basePath": base_path, "registryUrl": "tools.json"}, ensure_ascii=True) + ";\n"
     for directory in (output, target_converter):
